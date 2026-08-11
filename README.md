@@ -1,8 +1,9 @@
 # Repository Inspector
 
 This is a small TypeScript developer tool that inspects changes in a Git
-repository, runs optional validation commands, and produces a Markdown report.
-It can be used from a command line or exposed to AI clients through MCP.
+repository, runs optional validation commands, and produces a Markdown or JSON
+report. It can be used from a command line or exposed to AI clients through
+MCP.
 
 ## Your task
 
@@ -49,10 +50,13 @@ npm test
 
 ```bash
 npm run inspector -- review --repo ./path/to/repo --format markdown
+npm run inspector -- review --repo "./path with spaces/to/repo" --format json
 npm run inspector -- review --repo ./path/to/repo --validate "npm test"
 ```
 
-The report is written to `review-report.md`.
+The report is written to `review-report.md` or `review-report.json`, according
+to the selected format. Unknown options, missing option values, and unsupported
+formats are rejected instead of being silently ignored.
 
 ### Interface policy
 
@@ -61,7 +65,8 @@ the inspector in a trusted local shell, so validation commands remain an
 explicit CLI capability. The MCP adapter is intentionally read-only: it can
 inspect Git changes, but it does not accept or execute model-supplied shell
 commands. Both interfaces share the same core Git inspection and Markdown
-reporting behavior.
+reporting behavior. JSON is an explicitly CLI-only serialization; MCP remains
+Markdown-only to keep its contract narrow.
 
 ## MCP
 
@@ -83,11 +88,12 @@ the CLI's validation-command capability.
 ```text
 src/core.ts         shared review orchestration
 src/cli.ts          command-line adapter
+src/cli-args.ts     command-line parsing and validation
 src/mcp-server.ts   MCP adapter
 src/git.ts          Git inspection
 src/validation.ts   validation execution
-src/report.ts       Markdown report generation
-test/               public starter tests
+src/report.ts       Markdown and JSON report generation
+test/               regression and integration tests
 ```
 
 When finished, submit via **Security → Report a vulnerability** on this

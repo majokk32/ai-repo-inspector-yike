@@ -6,12 +6,21 @@ import { reviewRepository } from "./core.js";
 
 const server = new McpServer({ name: "repository-inspector", version: "2.0.0" });
 
-server.tool(
+server.registerTool(
   "review_repository",
-  "Inspects Git changes and returns a read-only review report. Validation commands are intentionally unavailable over MCP.",
   {
-    repo_path: z.string().describe("Repository path to inspect."),
-    baseRef: z.string().optional(),
+    description:
+      "Inspects Git changes and returns a read-only review report. Validation commands are intentionally unavailable over MCP.",
+    inputSchema: {
+      repo_path: z.string().describe("Repository path to inspect."),
+      baseRef: z.string().optional(),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
   },
   async (input) => {
     const report = await reviewRepository({

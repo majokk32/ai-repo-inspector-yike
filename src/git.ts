@@ -27,7 +27,7 @@ function parseNameStatus(output: string): ChangedFile[] {
 
 export function changedFiles(repositoryPath: string, baseRef?: string): ChangedFile[] {
   const base = baseRef ?? "main";
-  const mergeBase = git(repositoryPath, ["merge-base", base, "HEAD"]);
+  const mergeBase = git(repositoryPath, ["merge-base", "--", base, "HEAD"]);
 
   // Comparing the merge base with the working tree includes committed, staged,
   // and unstaged tracked changes in one coherent view.
