@@ -23,9 +23,13 @@ that did not point to the file emitted by the current TypeScript configuration.
 
 - Changed Git inspection to compare the merge base with the working tree, so
   committed, staged, unstaged, deleted, and untracked files are represented.
+  NUL-delimited parsing now preserves tabs/newlines in legal filenames and
+  reports the current path for renames. The default base falls back from
+  `main` to `master`, then `HEAD`.
 - Made validation failures first-class results instead of fatal exceptions,
-  added a 60-second timeout and 1 MB output bound, and displayed pass/fail
-  status explicitly in reports.
+  added a 60-second timeout and 1 MB per-stream buffer bound, and displayed
+  pass/fail status explicitly in reports. Timeout and output-limit failures now
+  retain partial output and explain which operational limit was reached.
 - Implemented the advertised JSON format across the shared core and CLI. The
   CLI now writes `review-report.json` for JSON and `review-report.md` for
   Markdown.
@@ -42,16 +46,24 @@ that did not point to the file emitted by the current TypeScript configuration.
   prevented validation output containing backticks from breaking Markdown code
   fences. I also scoped Vitest to source tests so compiled tests are not
   duplicated and added focused regression tests for the repaired contracts.
+- Added real CLI subprocess coverage for Markdown, JSON, paths with spaces,
+  rejected formats, and failed-validation exit semantics. I also refreshed five
+  vulnerable transitive lockfile entries within their existing dependency
+  ranges and verified a clean install reports zero advisories. After the remote
+  workflow exposed a deprecated Action runtime warning, I updated the official
+  checkout/setup actions from v4 to v7 while retaining Node 20 as the project's
+  tested runtime.
 
 ## What did you intentionally not do?
 
 I did not build repository-root authorization or a general command sandbox,
-change the CLI's exit status based on failed validations, replace Git's
-line-oriented output with NUL-delimited parsing, or add every operational
+automatically discover every possible custom default-branch name, change the
+CLI's default exit status based on failed validations, or add every operational
 control described below. Those changes need explicit product semantics and
-more adversarial testing than the timebox allowed. I also did not run
-`npm audit fix`; automatically changing the locked dependency graph was outside
-the selected scope and could introduce unrelated behavior changes.
+more adversarial testing than the timebox allowed. I also did not run automatic
+`npm audit fix`; I reviewed its proposed changes in a disposable clone and made
+only the targeted transitive updates that the clean install and full suite
+verified.
 
 ## Interface decision
 
@@ -103,15 +115,30 @@ I also checked generated changes against the actual build layout rather than
 assuming the existing package metadata was correct; that review found and
 corrected the stale `dist/cli.js` bin target to `dist/src/cli.js`.
 
+Later, npm suggested a broad automatic `audit fix`. Its dry run included
+unrelated optional-package churn, so I rejected that patch shape. I reproduced
+the update in a disposable clone, selected only five patched transitive
+versions already allowed by their parent ranges, preserved unrelated lockfile
+metadata, and accepted the change only after `npm ci`, the full suite, and a
+zero-advisory audit succeeded.
+
 ## Commands used to verify the result, with outcomes
 
 - `npm install --cache /private/tmp/ai-repo-inspector-npm-cache` — dependencies
   installed successfully after moving the cache to a writable location.
+- `npm ci --cache /private/tmp/ai-repo-inspector-npm-cache` — clean installation
+  of 199 packages completed and reported zero vulnerabilities.
+- `npm audit --json --cache /private/tmp/ai-repo-inspector-npm-cache` — passed
+  with zero production or development advisories after the targeted refresh.
 - `npm run typecheck` — passed.
 - `npm run build` — passed and emitted the corrected CLI entrypoint.
-- `npm test` — 6 test files and 15 tests passed, including a real MCP stdio
-  initialize/list-tools/call-tool round trip.
+- `npm test` — 7 test files and 26 tests passed, including real CLI subprocess
+  tests and an MCP stdio initialize/list-tools/call-tool round trip.
 - `git diff --check` — passed with no whitespace errors.
+- The three new Git regression scenarios failed against the prior
+  line-delimited implementation, then passed after NUL parsing and base
+  fallback were implemented. They cover control characters, rename/current
+  paths, and a `master`-only repository with a feature commit.
 - Built CLI with a quoted temporary repository path and `--format json` — wrote
   `review-report.json`; `JSON.parse` succeeded and retained the complete path.
 - Built CLI with the same path and `--format markdown --validate false` —
@@ -119,6 +146,9 @@ corrected the stale `dist/cli.js` bin target to `dist/src/cli.js`.
   `review-report.md`.
 - `node dist/src/cli.js review --repo . --format xml` — rejected the unsupported
   format with exit code 1.
+- GitHub Actions `build-and-test` — passed independently on the pushed commits;
+  the final workflow refresh also removed the deprecated Action-runtime
+  warning.
 
 ## A blocker you hit and how you approached it
 
@@ -126,21 +156,23 @@ The first `npm install` stalled because the restricted environment could not
 use its normal network/cache/log path. I stopped the hung process rather than
 waiting indefinitely, reran installation with a writable temporary npm cache
 and explicit network permission, and then verified that the unintended local
-lockfile rewrite was not included in the implementation diff.
+platform-metadata rewrite was not included. The later intentional security
+refresh was investigated and committed separately.
 
 ## Known limitations and the next three things you would do
 
 1. Enforce an administrator-configured repository root using canonical
    realpaths for MCP, and return structured errors for invalid repositories and
    base references.
-2. Parse NUL-delimited Git output and add cases for rename/copy records, unusual
-   filenames, repositories without a `main` branch, and configurable default
-   bases.
-3. Define optional CI exit semantics for failed validations, then add
-   cancellation/process-tree termination, aggregate command/report limits, and
-   a packaged-binary smoke test in CI.
+2. Add configurable/custom default-branch discovery beyond `main`/`master`,
+   plus cancellation, process-tree termination, and aggregate command/report
+   limits.
+3. Add an opt-in `--fail-on-validation-error` mode for CI users without
+   changing the report-oriented default, and add a packaged-binary smoke test
+   to CI.
 
 ## Approximate focused-work time
 
-- Start: 2026-08-11 14:09 PDT
-- Finish: 2026-08-11 14:50 PDT (approximately 41 minutes)
+- Session 1: 2026-08-11 14:09–14:50 PDT (approximately 41 minutes)
+- Session 2: 2026-08-11 15:05–15:21 PDT (approximately 16 minutes)
+- Total focused time: approximately 57 minutes
