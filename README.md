@@ -58,6 +58,14 @@ The report is written to `review-report.md` or `review-report.json`, according
 to the selected format. Unknown options, missing option values, and unsupported
 formats are rejected instead of being silently ignored.
 
+If `--base-ref` is omitted, the inspector uses a local `main` branch, then
+`master`, and finally `HEAD` when neither conventional branch exists. Git
+filenames are parsed with NUL delimiters so tabs and newlines are preserved.
+
+Validation commands run sequentially with a 60-second timeout and a 1 MB
+per-stream buffer limit. A failed validation is recorded as report data; the
+CLI still exits successfully when inspection and report generation complete.
+
 ### Interface policy
 
 This implementation is **CLI-first**. The primary user is a developer running
