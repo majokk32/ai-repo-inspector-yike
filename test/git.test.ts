@@ -23,11 +23,12 @@ function createRepository(): string {
 }
 
 describe("changedFiles", () => {
-  it("includes unstaged, deleted, and untracked working-tree files", () => {
+  it("includes staged, unstaged, deleted, and untracked files", () => {
     const repositoryPath = createRepository();
 
     try {
       writeFileSync(join(repositoryPath, "tracked.txt"), "changed\n");
+      runGit(repositoryPath, ["add", "tracked.txt"]);
       unlinkSync(join(repositoryPath, "deleted.txt"));
       writeFileSync(join(repositoryPath, "untracked.txt"), "new\n");
 
