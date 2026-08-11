@@ -54,6 +54,15 @@ npm run inspector -- review --repo ./path/to/repo --validate "npm test"
 
 The report is written to `review-report.md`.
 
+### Interface policy
+
+This implementation is **CLI-first**. The primary user is a developer running
+the inspector in a trusted local shell, so validation commands remain an
+explicit CLI capability. The MCP adapter is intentionally read-only: it can
+inspect Git changes, but it does not accept or execute model-supplied shell
+commands. Both interfaces share the same core Git inspection and Markdown
+reporting behavior.
+
 ## MCP
 
 Start the stdio server with:
@@ -65,6 +74,9 @@ npm run mcp-server
 It exposes a `review_repository` tool. Inspect the implementation to determine
 its current input contract and whether it is suitable for the production model
 you propose.
+
+The MCP tool accepts `repo_path` and an optional `baseRef`; it does not expose
+the CLI's validation-command capability.
 
 ## Project layout
 

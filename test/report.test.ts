@@ -11,6 +11,20 @@ describe("markdownReport", () => {
 
     expect(report).toContain("src/index.ts (modified)");
     expect(report).toContain("npm test");
+    expect(report).toContain("Status: **passed**");
     expect(report).toContain("ok");
+  });
+
+  it("makes failed validation status visible in the report", () => {
+    const report = markdownReport({
+      repositoryPath: "/work/sample",
+      changedFiles: [],
+      validationResults: [
+        { command: "npm test", status: "failed", output: "one test failed" },
+      ],
+    });
+
+    expect(report).toContain("Status: **failed**");
+    expect(report).toContain("one test failed");
   });
 });

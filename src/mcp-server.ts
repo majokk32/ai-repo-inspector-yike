@@ -8,17 +8,15 @@ const server = new McpServer({ name: "repository-inspector", version: "2.0.0" })
 
 server.tool(
   "review_repository",
-  "Inspects a Git repository and returns a review report.",
+  "Inspects Git changes and returns a read-only review report. Validation commands are intentionally unavailable over MCP.",
   {
     repo_path: z.string().describe("Repository path to inspect."),
     baseRef: z.string().optional(),
-    validationCommands: z.array(z.string()).optional(),
   },
-  async (input: any) => {
+  async (input) => {
     const report = await reviewRepository({
-      repositoryPath: input.repoPath,
+      repositoryPath: input.repo_path,
       baseRef: input.baseRef,
-      validationCommands: input.validationCommands,
     });
     return { content: [{ type: "text", text: report }] };
   },
